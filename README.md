@@ -1,5 +1,7 @@
 # CampusWave
 
+<img width="1920" height="972" alt="campuswave" src="https://github.com/user-attachments/assets/b76b25ed-1f20-4ae8-8d34-3632cf54133a" />
+
 A browser-based 3D tool for planning wireless coverage on a campus. Place virtual Wi-Fi, LoRaWAN and cellular equipment, see the signal as a heatmap, and compare layouts before buying any hardware.
 
 ## Contents
