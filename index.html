@@ -1,0 +1,1211 @@
+<!doctype html>
+<html>
+
+<head>
+    <meta charset=utf8>
+    <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <style>
+        :root {
+            color-scheme: light;
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px)
+        }
+
+        html {
+            scroll-padding-top: env(safe-area-inset-top, 0px)
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font: 14px -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #fff;
+            color: #000
+        }
+
+        img {
+            max-width: 100%
+        }
+
+        [hidden]:not([hidden=until-found i]) {
+            display: none !important
+        }
+    </style>
+</head>
+
+<body>
+    <title>CampusRF 3D</title>
+    <meta name="claude:viewport-fit-sides" content="cover">
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+    <style>
+        /* Layout concept: engineering console. Tab bar on top, map stage left, controls right. Heat ramp is the only loud colour. */
+        :root {
+            --f-head: 'Space Grotesk', system-ui, sans-serif;
+            --f-body: 'Inter', system-ui, sans-serif;
+            --f-mono: 'JetBrains Mono', ui-monospace, monospace;
+            --bg: #f2f5f8;
+            --panel: #ffffff;
+            --ink: #14202e;
+            --muted: #566678;
+            --line: #d6dee7;
+            --accent: #2f5bea;
+            --accent-ink: #ffffff;
+            --stage: #e8edf3;
+            --ground: #d9e2eb;
+            --road: #c6d1dd;
+            --bTop: #f7f9fb;
+            --bSideA: #bccada;
+            --bSideB: #9fb0c3;
+            --bLine: #62768b;
+            --good: #16805a;
+            --warn: #a96d00;
+            --bad: #c42c3f;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #0b1118;
+                --panel: #131c26;
+                --ink: #e5ecf3;
+                --muted: #90a2b4;
+                --line: #233140;
+                --accent: #7a9dff;
+                --accent-ink: #0b1118;
+                --stage: #091017;
+                --ground: #101a25;
+                --road: #192634;
+                --bTop: #2b3c4f;
+                --bSideA: #1f2d3c;
+                --bSideB: #16212d;
+                --bLine: #566b80;
+                --good: #3ecf94;
+                --warn: #e6b24a;
+                --bad: #ff6b7d;
+                color-scheme: dark
+            }
+        }
+
+        :root[data-theme="dark"] {
+            --bg: #0b1118;
+            --panel: #131c26;
+            --ink: #e5ecf3;
+            --muted: #90a2b4;
+            --line: #233140;
+            --accent: #7a9dff;
+            --accent-ink: #0b1118;
+            --stage: #091017;
+            --ground: #101a25;
+            --road: #192634;
+            --bTop: #2b3c4f;
+            --bSideA: #1f2d3c;
+            --bSideB: #16212d;
+            --bLine: #566b80;
+            --good: #3ecf94;
+            --warn: #e6b24a;
+            --bad: #ff6b7d;
+            color-scheme: dark
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            font: 14px/1.5 var(--f-body);
+            padding-left: max(16px, env(safe-area-inset-left, 0px));
+            padding-right: max(16px, env(safe-area-inset-right, 0px));
+            padding-block: 12px 40px
+        }
+
+        .wrap {
+            max-width: 1280px;
+            margin: 0 auto
+        }
+
+        h1,
+        h2,
+        h3 {
+            font-family: var(--f-head);
+            margin: 0;
+            text-wrap: balance
+        }
+
+        h2 {
+            font-size: 20px
+        }
+
+        h3 {
+            font-size: 14px;
+            letter-spacing: .02em
+        }
+
+        p {
+            margin: 0 0 10px;
+            max-width: 68ch
+        }
+
+        .mono,
+        .num {
+            font-family: var(--f-mono);
+            font-variant-numeric: tabular-nums
+        }
+
+        .top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px 18px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--line);
+            margin-bottom: 14px
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--accent)
+        }
+
+        .brand b {
+            font: 700 18px var(--f-head);
+            color: var(--ink);
+            display: block;
+            line-height: 1.1
+        }
+
+        .brand small {
+            color: var(--muted);
+            font-size: 11px
+        }
+
+        nav {
+            display: flex;
+            gap: 2px;
+            overflow-x: auto;
+            min-width: 0;
+            flex: 1 1 320px
+        }
+
+        nav button {
+            white-space: nowrap
+        }
+
+        button,
+        select,
+        input {
+            font: inherit;
+            color: inherit
+        }
+
+        button {
+            cursor: pointer
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px
+        }
+
+        .tabbtn {
+            background: none;
+            border: 0;
+            border-bottom: 2px solid transparent;
+            padding: 8px 12px;
+            color: var(--muted);
+            font-weight: 500
+        }
+
+        .tabbtn[aria-selected=true] {
+            color: var(--ink);
+            border-bottom-color: var(--accent)
+        }
+
+        .seg {
+            display: inline-flex;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--panel);
+            max-width: 100%
+        }
+
+        .seg button {
+            background: none;
+            border: 0;
+            padding: 6px 12px;
+            border-right: 1px solid var(--line);
+            font-weight: 500;
+            color: var(--muted)
+        }
+
+        .seg button:last-child {
+            border-right: 0
+        }
+
+        .seg button[aria-pressed=true] {
+            background: var(--accent);
+            color: var(--accent-ink)
+        }
+
+        .btn {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-weight: 500
+        }
+
+        .btn:hover {
+            border-color: var(--accent)
+        }
+
+        .btn.pri {
+            background: var(--accent);
+            color: var(--accent-ink);
+            border-color: var(--accent)
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 12px;
+            margin-bottom: 12px;
+            align-items: center
+        }
+
+        .sim {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 340px;
+            gap: 16px;
+            align-items: start
+        }
+
+        @media(max-width:920px) {
+            .sim {
+                grid-template-columns: minmax(0, 1fr)
+            }
+        }
+
+        #stage {
+            position: relative;
+            height: clamp(360px, 62vh, 640px);
+            background: var(--stage);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            overflow: hidden
+        }
+
+        #stage canvas {
+            display: block;
+            touch-action: none
+        }
+
+        .ov {
+            position: absolute;
+            font-size: 12px;
+            pointer-events: none
+        }
+
+        #hint {
+            left: 10px;
+            top: 8px;
+            color: var(--muted);
+            max-width: 60%
+        }
+
+        #cur {
+            left: 10px;
+            bottom: 8px;
+            font-family: var(--f-mono);
+            color: var(--ink);
+            background: color-mix(in srgb, var(--panel) 85%, transparent);
+            padding: 3px 8px;
+            border-radius: 6px
+        }
+
+        #legend {
+            right: 10px;
+            bottom: 8px;
+            width: 190px;
+            background: color-mix(in srgb, var(--panel) 88%, transparent);
+            padding: 6px 8px;
+            border-radius: 6px
+        }
+
+        .lgbar {
+            height: 8px;
+            border-radius: 4px
+        }
+
+        .lgt {
+            display: flex;
+            justify-content: space-between;
+            font: 10px var(--f-mono);
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        .lgd {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 4px
+        }
+
+        .lgd i {
+            width: 12px;
+            height: 8px;
+            background: var(--bad);
+            opacity: .7;
+            border-radius: 2px
+        }
+
+        #toast {
+            position: absolute;
+            right: 10px;
+            top: 8px;
+            background: var(--ink);
+            color: var(--bg);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            opacity: 0;
+            transition: opacity .2s
+        }
+
+        #toast.on {
+            opacity: 1
+        }
+
+        .kpis {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 8px;
+            margin-top: 10px
+        }
+
+        .kpi {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 8px 10px;
+            min-width: 0
+        }
+
+        .kpi span {
+            display: block;
+            font-size: 11px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .06em
+        }
+
+        .kpi b {
+            font: 600 20px var(--f-mono)
+        }
+
+        .side {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 0
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 12px 14px;
+            min-width: 0
+        }
+
+        .card h3 {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 0;
+            border-top: 1px solid var(--line);
+            min-width: 0
+        }
+
+        .row:first-of-type {
+            border-top: 0
+        }
+
+        .row .nm {
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: anywhere
+        }
+
+        .row.sel {
+            background: color-mix(in srgb, var(--accent) 10%, transparent)
+        }
+
+        .xbtn {
+            background: none;
+            border: 0;
+            color: var(--muted);
+            padding: 2px 6px;
+            font-size: 16px
+        }
+
+        .chip {
+            font: 600 11px var(--f-mono);
+            padding: 1px 7px;
+            border-radius: 99px;
+            border: 1px solid currentColor;
+            white-space: nowrap
+        }
+
+        .chip.ok {
+            color: var(--good)
+        }
+
+        .chip.wk {
+            color: var(--warn)
+        }
+
+        .chip.no {
+            color: var(--bad)
+        }
+
+        label.ck {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            padding: 3px 0
+        }
+
+        .fld {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 2px 8px;
+            align-items: center;
+            margin: 6px 0
+        }
+
+        .fld input[type=range] {
+            grid-column: 1/-1;
+            width: 100%;
+            accent-color: var(--accent)
+        }
+
+        .fld input[type=number] {
+            width: 110px;
+            background: var(--bg);
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 3px 6px;
+            text-align: right
+        }
+
+        .muted {
+            color: var(--muted)
+        }
+
+        .small {
+            font-size: 12px
+        }
+
+        .tab[hidden] {
+            display: none
+        }
+
+        .grid2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+            gap: 14px
+        }
+
+        .mini {
+            width: 100%;
+            height: auto;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            display: block;
+            background: var(--stage)
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 6px 8px;
+            border-bottom: 1px solid var(--line);
+            font-size: 13px
+        }
+
+        th {
+            font-size: 11px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            font-weight: 600
+        }
+
+        td.r,
+        th.r {
+            text-align: right;
+            font-family: var(--f-mono);
+            font-variant-numeric: tabular-nums
+        }
+
+        .scroll {
+            overflow-x: auto
+        }
+
+        .bar {
+            height: 8px;
+            background: var(--line);
+            border-radius: 4px;
+            overflow: hidden
+        }
+
+        .bar i {
+            display: block;
+            height: 100%;
+            background: var(--accent)
+        }
+
+        .win {
+            color: var(--good);
+            font-weight: 600
+        }
+
+        ul.tight {
+            margin: 0 0 10px;
+            padding-left: 20px
+        }
+
+        ul.tight li {
+            margin: 2px 0
+        }
+
+        svg text {
+            font-family: var(--f-mono);
+            font-size: 10px;
+            fill: var(--muted)
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+            * {
+                transition: none !important
+            }
+        }
+    </style>
+    <div class="wrap">
+        <header class="top">
+            <div class="brand">
+                <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" aria-hidden="true">
+                    <circle cx="16" cy="22" r="2.4" fill="currentColor" />
+                    <path d="M9.5 15.5a9 9 0 0 1 13 0M5 11a15 15 0 0 1 22 0" />
+                </svg>
+                <div><b>CampusRF 3D</b><small>Campus wireless planning · NMK34403 demo</small></div>
+            </div>
+            <nav id="tabs" role="tablist" aria-label="Sections">
+                <button class="tabbtn" role="tab" data-tab="sim" aria-selected="true">Simulator</button>
+                <button class="tabbtn" role="tab" data-tab="cmp" aria-selected="false">Compare layouts</button>
+                <button class="tabbtn" role="tab" data-tab="val" aria-selected="false">Field validation</button>
+                <button class="tabbtn" role="tab" data-tab="biz" aria-selected="false">Business case</button>
+                <button class="tabbtn" role="tab" data-tab="prj" aria-selected="false">Project</button>
+            </nav>
+            <div class="seg" id="techSeg" role="group" aria-label="Technology">
+                <button data-t="wifi" aria-pressed="true">Wi-Fi</button><button data-t="lora"
+                    aria-pressed="false">LoRaWAN</button><button data-t="cell" aria-pressed="false">Cellular</button>
+            </div>
+        </header>
+
+        <section id="tab-sim" class="tab">
+            <div class="toolbar">
+                <div class="seg" id="toolSeg" role="group" aria-label="Tool">
+                    <button data-tool="move" aria-pressed="true">Select / move</button><button data-tool="place"
+                        aria-pressed="false">Place <span id="placeName">AP</span></button><button data-tool="build"
+                        aria-pressed="false">Draw building</button><button data-tool="erase"
+                        aria-pressed="false">Erase</button>
+                </div>
+                <div class="seg" id="layoutSeg" role="group" aria-label="Layout"><button data-l="A"
+                        aria-pressed="true">Layout
+                        A</button><button data-l="B" aria-pressed="false">Layout B</button></div>
+                <div class="seg" id="viewSeg" role="group" aria-label="View"><button data-v="3d"
+                        aria-pressed="true">3D</button><button data-v="plan" aria-pressed="false">Plan</button></div>
+            </div>
+            <div class="sim">
+                <div style="min-width:0">
+                    <div id="stage">
+                        <div class="ov" id="hint"></div>
+                        <div class="ov" id="toast" role="status"></div>
+                        <div class="ov" id="cur">Move over the map</div>
+                        <div class="ov" id="legend"></div>
+                    </div>
+                    <div class="kpis" id="kpis"></div>
+                </div>
+                <aside class="side">
+                    <div class="card">
+                        <h3><span id="eqTitle">Equipment</span><button class="btn" id="suggest"
+                                title="Find the position that adds the most coverage">Suggest spot</button></h3>
+                        <div id="eqList"></div>
+                        <div id="selBox"></div>
+                    </div>
+                    <div class="card">
+                        <h3>Test points</h3>
+                        <div id="poiList"></div>
+                    </div>
+                    <div class="card">
+                        <h3>Display</h3>
+                        <label class="ck"><input type="checkbox" id="ckHeat" checked> Coverage heatmap</label>
+                        <label class="ck"><input type="checkbox" id="ckRays" checked> Signal rays</label>
+                        <label class="ck"><input type="checkbox" id="ckXray" checked> See through buildings</label>
+                        <div class="fld"><label for="rngHeat">Heatmap opacity</label><output id="oHeat"
+                                class="num"></output><input type="range" id="rngHeat" min="20" max="100" value="78">
+                        </div>
+                        <div class="fld"><label for="rngBh">New building height (m)</label><output id="oBh"
+                                class="num"></output><input type="range" id="rngBh" min="6" max="40" value="16"></div>
+                        <button class="btn" id="reset">Reset demo</button>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <section id="tab-cmp" class="tab" hidden>
+            <div class="toolbar">
+                <h2 id="cmpTitle">Compare layouts</h2><span class="muted small">Same campus model, same technology, two
+                    equipment layouts.</span>
+                <button class="btn" id="cloneAB">Copy A to B</button><button class="btn" id="swapAB">Swap A and
+                    B</button>
+            </div>
+            <div class="grid2">
+                <div class="card">
+                    <h3>Layout A</h3><canvas class="mini" id="cmpA" width="640" height="440"></canvas>
+                </div>
+                <div class="card">
+                    <h3>Layout B</h3><canvas class="mini" id="cmpB" width="640" height="440"></canvas>
+                </div>
+            </div>
+            <div class="card" style="margin-top:14px">
+                <div class="scroll" id="cmpTable"></div>
+                <p id="cmpVerdict" style="margin-top:10px"></p>
+            </div>
+        </section>
+
+        <section id="tab-val" class="tab" hidden>
+            <div class="toolbar">
+                <h2>Field validation</h2><span class="muted small" id="valNote"></span>
+                <div class="seg" id="valSeg" role="group" aria-label="Layout to validate"><button data-l="A"
+                        aria-pressed="false">Layout A</button><button data-l="B" aria-pressed="true">Layout B</button>
+                </div>
+            </div>
+            <div class="grid2">
+                <div class="card">
+                    <div class="scroll" id="valTable"></div>
+                </div>
+                <div class="card">
+                    <h3>Simulated vs measured</h3>
+                    <div id="valChart"></div>
+                    <div id="valStats" class="kpis"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-biz" class="tab" hidden>
+            <div class="toolbar">
+                <h2>Business case: 5-year SaaS analysis</h2><span class="muted small">Illustrative assumptions. Replace
+                    them
+                    with your team's figures.</span>
+            </div>
+            <div class="grid2">
+                <div class="card" id="bizIn"></div>
+                <div class="card">
+                    <div id="bizKpi" class="kpis" style="margin:0 0 12px"></div>
+                    <div id="bizChart"></div>
+                </div>
+            </div>
+            <div class="card" style="margin-top:14px">
+                <div class="scroll" id="bizTable"></div>
+                <p id="bizCust" style="margin-top:10px"></p>
+            </div>
+        </section>
+
+        <section id="tab-prj" class="tab" hidden>
+            <div class="grid2">
+                <div class="card">
+                    <h2>Problem</h2>
+                    <p>Universities plan Wi-Fi, LoRaWAN and cellular coverage mostly through costly site surveys or
+                        rule-of-thumb
+                        placement. That leaves dead zones in classrooms, IoT sensors that cannot reach a gateway, and
+                        poorly sited
+                        base stations. Professional planning tools are expensive, complex and usually cover one
+                        technology.</p>
+                    <h2 style="margin-top:14px">Solution</h2>
+                    <p>CampusRF 3D is a subscription (SaaS) 3D wireless planning tool that runs in the browser and
+                        covers Wi-Fi,
+                        LoRaWAN and cellular in one campus model. It costs less than professional suites, suits campus
+                        ICT teams
+                        without RF specialists, and shows where and why a signal is weak.</p>
+                    <h2 style="margin-top:14px">Objectives</h2>
+                    <ul class="tight">
+                        <li>Prototype with 3D campus import, buildings and obstacles, and virtual equipment placement.
+                        </li>
+                        <li>Propagation simulation for Wi-Fi, LoRaWAN and cellular with heatmap and ray visualisation.
+                        </li>
+                        <li>Layout comparison to find weak-signal areas.</li>
+                        <li>Validation against field RSSI measurements on campus.</li>
+                        <li>Cloud SaaS delivery, shown viable by a 5-year engineering economics analysis.</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h2>Scope</h2>
+                    <p><b>In scope:</b> 3D campus model import and obstacle editor; equipment library (access points,
+                        LoRaWAN
+                        gateways, cellular base stations); propagation simulation, heatmap and rays; layout comparison;
+                        cloud
+                        hosting with accounts and subscriptions; field validation, user manual and documentation.</p>
+                    <p><b>Out of scope:</b> hardware installation, regulatory approvals, 5G mmWave simulation.</p>
+                    <h2 style="margin-top:14px">Target users</h2>
+                    <ul class="tight">
+                        <li>Universities and colleges: campus ICT and facilities teams (primary market).</li>
+                        <li>Schools and training institutes: low-cost Wi-Fi planning.</li>
+                        <li>ISPs, telcos and network contractors: quick pre-design of gateway and base-station sites.
+                        </li>
+                    </ul>
+                    <h2 style="margin-top:14px">Expected outcomes</h2>
+                    <ul class="tight">
+                        <li>Working prototype with heatmaps and rays for all three technologies.</li>
+                        <li>Compare equipment locations before installation.</li>
+                        <li>Validation report on simulation against real measurements.</li>
+                        <li>Lower survey costs and fewer coverage problems after installation.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card" style="margin-top:14px">
+                <h3>Team · NMK34403 Management in Engineering Technology · Universiti Malaysia Perlis · 2026/2027 Sem 1
+                </h3>
+                <div class="scroll">
+                    <table>
+                        <tr>
+                            <th>Name</th>
+                            <th class="r">Matric</th>
+                        </tr>
+                        <tr>
+                            <td>Kishenraj a/l Rajendran</td>
+                            <td class="r">231393997</td>
+                        </tr>
+                        <tr>
+                            <td>Parvendran a/l Vasu</td>
+                            <td class="r">241393188</td>
+                        </tr>
+                        <tr>
+                            <td>Sarveenkumar a/l Ananthan</td>
+                            <td class="r">241391770</td>
+                        </tr>
+                        <tr>
+                            <td>Viknesrao a/l Nagarajoo</td>
+                            <td class="r">241393662</td>
+                        </tr>
+                        <tr>
+                            <td>Mathimugilan a/l Selvorajoo</td>
+                            <td class="r">241391754</td>
+                        </tr>
+                    </table>
+                </div>
+                <p class="muted small" style="margin-top:8px">Prepared for Assoc. Prof. Dr. Mohd Aminudin bin Jamlos.
+                    This demo
+                    uses a simplified log-distance model with building loss. It illustrates the concept and is not a
+                    calibrated
+                    planning tool.</p>
+            </div>
+        </section>
+    </div>
+    <script>
+        (() => {
+            //#MODEL-START
+            const CW = 320, CH = 220, CELL = 2.5, GW = 128, GH = 88, MAXEQ = 8;
+            const CLASSES = ['Excellent', 'Good', 'Fair', 'Weak', 'No signal'];
+            const TECH = {
+                wifi: { id: 'wifi', tab: 'Wi-Fi', full: 'Wi-Fi 6, 2.4 GHz', eq: 'Access point', short: 'AP', metric: 'RSSI', pwr: [10, 26], pwr0: 20, gain: 3, off: 0, n: 2.9, pl1: 40, wall: 5, perM: .3, part: .12, mount: 3, rxH: 1.5, th: [-55, -65, -72, -82], cost: 1350, rooftop: false, rayR: 90, ringR: 45 },
+                lora: { id: 'lora', tab: 'LoRaWAN', full: 'LoRaWAN, AS923', eq: 'Gateway', short: 'GW', metric: 'RSSI', pwr: [8, 20], pwr0: 14, gain: 3, off: 0, n: 3.4, pl1: 31.7, wall: 9, perM: .4, part: .2, mount: 10, rxH: 1, th: [-100, -112, -123, -132], cost: 4800, rooftop: true, rayR: 260, ringR: 150 },
+                cell: { id: 'cell', tab: 'Cellular', full: 'LTE, 1800 MHz', eq: 'Base station', short: 'BS', metric: 'RSRP', pwr: [30, 46], pwr0: 43, gain: 15, off: -31, n: 3.1, pl1: 37.6, wall: 12, perM: .5, part: .25, mount: 25, rxH: 1.5, th: [-85, -95, -105, -115], cost: 95000, rooftop: true, rayR: 300, ringR: 200 }
+            };
+            const BASE_B = [
+                { n: 'Library', x: 30, y: 30, w: 70, d: 40, h: 18 }, { n: 'Engineering Block', x: 130, y: 25, w: 90, d: 35, h: 24 },
+                { n: 'Lecture Hall A', x: 240, y: 30, w: 55, d: 44, h: 14 }, { n: 'Admin Building', x: 30, y: 110, w: 50, d: 40, h: 16 },
+                { n: 'Lab Complex', x: 110, y: 100, w: 60, d: 45, h: 20 }, { n: 'Cafeteria', x: 200, y: 115, w: 45, d: 30, h: 8 },
+                { n: 'Hostel Block', x: 255, y: 130, w: 45, d: 60, h: 28 }, { n: 'Sports Hall', x: 90, y: 170, w: 70, d: 35, h: 12 },
+                { n: 'Water Tank', x: 190, y: 175, w: 14, d: 14, h: 30, k: 'tank' }];
+            const ROADS = [[0, 76, 320, 16], [100, 0, 10, 220], [245, 92, 10, 128]];
+            const POI = {
+                wifi: [['Lecture Hall A, room 2', 265, 55], ['Library reading room', 65, 50], ['Engineering classroom', 175, 42], ['Lab Complex, lab 3', 140, 122], ['Cafeteria', 222, 130], ['Admin office', 55, 130], ['Hostel common room', 278, 160], ['Sports hall', 125, 188]],
+                lora: [['Water tank level sensor', 197, 182], ['Soil moisture, field', 20, 190], ['Parking meter', 300, 208], ['Main gate counter', 10, 10], ['Drain level sensor', 160, 70], ['Hostel energy meter', 270, 170], ['Library bin sensor', 65, 80]],
+                cell: [['Hostel (indoor)', 278, 160], ['Library (indoor)', 65, 50], ['Sports hall', 125, 188], ['Admin office', 55, 130], ['Main gate', 10, 110], ['Lecture Hall A', 265, 55], ['Cafeteria', 222, 130]]
+            };
+            function defLayouts() {
+                const E = (x, y, t) => ({ x, y, p: TECH[t].pwr0 }); return {
+                    wifi: { A: [E(65, 50, 'wifi'), E(175, 42, 'wifi'), E(140, 122, 'wifi')], B: [E(65, 50, 'wifi'), E(55, 130, 'wifi'), E(175, 42, 'wifi'), E(140, 122, 'wifi'), E(265, 55, 'wifi'), E(222, 130, 'wifi'), E(278, 160, 'wifi'), E(125, 188, 'wifi')] },
+                    lora: { A: [E(12, 12, 'lora')], B: [E(150, 88, 'lora'), E(250, 170, 'lora')] },
+                    cell: { A: [E(305, 12, 'cell')], B: [E(160, 85, 'cell'), E(60, 185, 'cell')] }
+                }
+            }
+            const S = {
+                tech: 'wifi', layout: 'A', tool: 'move', view: '3d', sel: -1, selB: -1, heat: true, rays: true, xray: true, heatA: .78, bh: 16,
+                buildings: BASE_B.map(b => ({ ...b })), layouts: defLayouts(), dirty: true, grid: null, stats: null, poi: [], hoverPoi: -1
+            };
+            function vn(x, y) {
+                const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi; const h = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s) };
+                const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v
+            }
+            function chord(b, x0, y0, x1, y1) {
+                let t0 = 0, t1 = 1; const dx = x1 - x0, dy = y1 - y0;
+                const p = [-dx, dx, -dy, dy], q = [x0 - b.x, b.x + b.w - x0, y0 - b.y, b.y + b.d - y0];
+                for (let i = 0; i < 4; i++) { if (p[i] === 0) { if (q[i] < 0) return null } else { const r = q[i] / p[i]; if (p[i] < 0) { if (r > t1) return null; if (r > t0) t0 = r } else { if (r < t0) return null; if (r < t1) t1 = r } } }
+                return t1 > t0 ? [t0, t1] : null
+            }
+            const inB = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.d;
+            const hostOf = (x, y) => S.buildings.findIndex(b => inB(b, x, y));
+            function pathLoss(T, e, x, y) {
+                const dx = x - e.x, dy = y - e.y, hz = T.mount - T.rxH, d = Math.max(1, Math.hypot(dx, dy, hz));
+                let L = T.pl1 + 10 * T.n * Math.log10(d); const len = Math.hypot(dx, dy);
+                if (len > .5) S.buildings.forEach((b, i) => {
+                    const c = chord(b, e.x, e.y, x, y); if (!c) return; const txIn = i === e.host, rxIn = inB(b, x, y);
+                    if (txIn && T.rooftop) return; const seg = (c[1] - c[0]) * len;
+                    if (txIn && rxIn) { L += T.part * seg; return }
+                    let w = T.wall + T.perM * seg + (b.k === 'tank' ? 10 : 0); if (!rxIn && !txIn && T.mount > b.h) w *= .35; L += w
+                });
+                return L
+            }
+            const rssi = (T, e, x, y) => e.p + T.gain + T.off - pathLoss(T, e, x, y) + (vn(x * .06, y * .06) - .5) * 5;
+            function bestAt(T, list, x, y) { let v = -150, k = -1; list.forEach((e, i) => { const r = rssi(T, e, x, y); if (r > v) { v = r; k = i } }); return { v, k } }
+            function computeGrid(T, list) {
+                list.forEach(e => e.host = hostOf(e.x, e.y)); const g = new Float32Array(GW * GH);
+                for (let j = 0; j < GH; j++)for (let i = 0; i < GW; i++)g[j * GW + i] = list.length ? bestAt(T, list, (i + .5) * CELL, (j + .5) * CELL).v : -150; return g
+            }
+            function gridStats(g, T) {
+                let c = 0, d = 0, w = 0, s = 0; for (const v of g) { if (v >= T.th[2]) c++; else if (v >= T.th[3]) w++; else d++; s += Math.max(v, T.th[3] - 20) }
+                const n = g.length; return { cov: c / n, weak: w / n, dead: d / n, avg: s / n }
+            }
+            const classOf = (v, T) => v >= T.th[0] ? 0 : v >= T.th[1] ? 1 : v >= T.th[2] ? 2 : v >= T.th[3] ? 3 : 4;
+            const RAMP = [[0, [59, 16, 85]], [.25, [46, 74, 154]], [.5, [31, 161, 135]], [.75, [155, 217, 60]], [1, [253, 231, 37]]];
+            function ramp(t) { t = Math.max(0, Math.min(1, t)); for (let i = 1; i < RAMP.length; i++)if (t <= RAMP[i][0]) { const a = RAMP[i - 1], b = RAMP[i], k = (t - a[0]) / (b[0] - a[0]); return a[1].map((c, m) => Math.round(c + (b[1][m] - c) * k)) } return RAMP[4][1] }
+            const rampT = (v, T) => (v - T.th[3]) / (T.th[0] - T.th[3]);
+            function suggestSpot(T, list) {
+                const step = 5, cw = Math.round(CW / step), ch = Math.round(CH / step); list.forEach(e => e.host = hostOf(e.x, e.y));
+                const base = []; for (let j = 0; j < ch; j++)for (let i = 0; i < cw; i++) { const x = (i + .5) * step, y = (j + .5) * step; base.push([x, y, list.length ? bestAt(T, list, x, y).v : -150]) }
+                let best = null, bs = -1;
+                for (let cy = 10; cy < CH; cy += 20)for (let cx = 10; cx < CW; cx += 20) {
+                    const c = { x: cx, y: cy, p: T.pwr0, host: hostOf(cx, cy) }; let sc = 0;
+                    for (const [x, y, v] of base) { const r = Math.max(v, rssi(T, c, x, y)); if (v < T.th[2] && r >= T.th[2]) sc += 1; sc += Math.max(0, Math.min(r, T.th[2]) - Math.min(v, T.th[2])) * .002 }
+                    if (sc > bs) { bs = sc; best = c }
+                }
+                return best
+            }
+            //#MODEL-END
+            //#SKETCH
+            const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+            const TH = {}; const readTheme = () => { const cs = getComputedStyle(document.documentElement);['stage', 'ground', 'road', 'bTop', 'bSideA', 'bSideB', 'bLine', 'ink', 'muted', 'accent', 'good', 'bad', 'line', 'panel'].forEach(k => TH[k] = cs.getPropertyValue('--' + k).trim()) };
+            const rgba = (h, a) => { const n = parseInt(h.slice(1, 7), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})` };
+            const rcss = (v, T, a) => { if (v < T.th[3]) return `rgba(214,57,74,${a * .7})`; const c = ramp(rampT(v, T)); return `rgba(${c[0]},${c[1]},${c[2]},${a})` };
+            const ZS = 1.35, V = { yaw: -.6, pitch: .95, tyaw: -.6, tpitch: .95, zoom: 1, px: 0, py: 0, s: 1, ox: 0, oy: 0 };
+            const heatC = document.createElement('canvas'); heatC.width = GW; heatC.height = GH;
+            function paintHeat(cv, g, T) {
+                const c = cv.getContext('2d'), im = c.createImageData(GW, GH);
+                for (let j = 0; j < GH; j++)for (let i = 0; i < GW; i++) {
+                    const v = g[j * GW + i], o = (j * GW + i) * 4;
+                    if (v < T.th[3]) { im.data[o] = 214; im.data[o + 1] = 57; im.data[o + 2] = 74; im.data[o + 3] = ((i + j) >> 1 & 1) ? 190 : 110 }
+                    else { const r = ramp(rampT(v, T)); im.data[o] = r[0]; im.data[o + 1] = r[1]; im.data[o + 2] = r[2]; im.data[o + 3] = 235 }
+                }
+                c.putImageData(im, 0, 0)
+            }
+            function P(x, y, z = 0) {
+                const X = x - CW / 2, Y = y - CH / 2, c = Math.cos(V.yaw), s = Math.sin(V.yaw), xr = X * c - Y * s, yr = X * s + Y * c;
+                return [V.ox + V.s * xr, V.oy + V.s * (yr * Math.sin(V.pitch) - z * ZS * Math.cos(V.pitch)), yr]
+            }
+            function unproj(sx, sy) { const xr = (sx - V.ox) / V.s, yr = (sy - V.oy) / V.s / Math.sin(V.pitch), c = Math.cos(V.yaw), s = Math.sin(V.yaw); return [xr * c + yr * s + CW / 2, -xr * s + yr * c + CH / 2] }
+            const curList = () => S.layouts[S.tech][S.layout];
+            function hitRect(ox, oy, dx, dy, b, maxT) {
+                let tmin = -1e9, tmax = 1e9, nx = 0, ny = 0;
+                for (const ax of [0, 1]) {
+                    const o = ax ? oy : ox, d = ax ? dy : dx, lo = ax ? b.y : b.x, hi = lo + (ax ? b.d : b.w);
+                    if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) return null } else {
+                        let t1 = (lo - o) / d, t2 = (hi - o) / d, n = -1; if (t1 > t2) { [t1, t2] = [t2, t1]; n = 1 }
+                        if (t1 > tmin) { tmin = t1; nx = ax ? 0 : n; ny = ax ? n : 0 } if (t2 < tmax) tmax = t2; if (tmin > tmax) return null
+                    }
+                }
+                return tmin < 0 || tmin > maxT ? null : { t: tmin, nx, ny }
+            }
+            const boundT = (ox, oy, dx, dy) => Math.max(0, Math.min(dx > 0 ? (CW - ox) / dx : dx < 0 ? -ox / dx : 1e9, dy > 0 ? (CH - oy) / dy : dy < 0 ? -oy / dy : 1e9));
+            const inPoly = (pt, poly) => { let r = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) r = !r } return r };
+            function bFaces(b) {
+                const x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.d, z = b.h, c = Math.cos(V.yaw), s = Math.sin(V.yaw);
+                const B = [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], U = [P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)];
+                const nrm = [[0, -1], [1, 0], [0, 1], [-1, 0]]; const faces = [];
+                for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, [nx, ny] = nrm[i], nyr = nx * s + ny * c, nxr = nx * c - ny * s; if (nyr > 0 || S.pitch > 1.5) faces.push({ poly: [B[i], B[j], U[j], U[i]], k: .5 + .5 * nxr, vis: nyr > 0 }) }
+                return { faces, roof: U, B }
+            }
+            function hitEq(mx, my) {
+                const T = TECH[S.tech], l = curList(); for (let i = l.length - 1; i >= 0; i--) {
+                    const a = P(l[i].x, l[i].y), b = P(l[i].x, l[i].y, T.mount);
+                    const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((mx - a[0]) * dx + (my - a[1]) * dy) / L));
+                    if (Math.hypot(mx - (a[0] + dx * t), my - (a[1] + dy * t)) < 13) return i
+                } return -1
+            }
+            function hitB(mx, my) {
+                const o = S.buildings.map((b, i) => [i, P(b.x + b.w / 2, b.y + b.d / 2)[2]]).sort((a, b) => b[1] - a[1]);
+                for (const [i] of o) { const f = bFaces(S.buildings[i]); if (inPoly([mx, my], f.roof) || inPoly([mx, my], f.B) || f.faces.some(q => inPoly([mx, my], q.poly))) return i } return -1
+            }
+            let toastT; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200) }
+            const sketch = p => {
+                let drag = null, cnv, TT; const poly = (pts) => { p.beginShape(); pts.forEach(q => p.vertex(q[0], q[1])); p.endShape(p.CLOSE) };
+                p.setup = () => {
+                    const st = $('#stage'); cnv = p.createCanvas(st.clientWidth, st.clientHeight); p.pixelDensity(Math.min(2, window.devicePixelRatio || 1)); p.frameRate(30); p.textFont('Inter, system-ui, sans-serif');
+                    const el = cnv.elt; el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+                    el.addEventListener('wheel', e => { e.preventDefault(); V.zoom = Math.max(.6, Math.min(3.2, V.zoom * Math.exp(-e.deltaY * .0012))) }, { passive: false });
+                    new ResizeObserver(() => { const w = st.clientWidth, h = st.clientHeight; if (w > 10 && h > 10) p.resizeCanvas(w, h) }).observe(st)
+                };
+                const pos = e => { const r = cnv.elt.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };
+                function addEq(g) {
+                    const l = curList(); if (l.length >= MAXEQ) { toast('Maximum ' + MAXEQ + ' units per layout'); return }
+                    l.push({ x: Math.max(2, Math.min(CW - 2, g[0])), y: Math.max(2, Math.min(CH - 2, g[1])), p: TECH[S.tech].pwr0 }); S.sel = l.length - 1; S.dirty = true
+                }
+                function down(e) {
+                    cnv.elt.setPointerCapture(e.pointerId); const [mx, my] = pos(e), g = unproj(mx, my);
+                    if (S.tool === 'place') { addEq(g); return }
+                    if (S.tool === 'build') { drag = { k: 'build', g0: g, g1: g }; return }
+                    if (S.tool === 'erase') {
+                        const i = hitEq(mx, my); if (i >= 0) { curList().splice(i, 1); S.sel = -1; S.dirty = true; return }
+                        const b = hitB(mx, my); if (b >= 0) { S.buildings.splice(b, 1); S.dirty = true } return
+                    }
+                    const i = e.shiftKey ? -1 : hitEq(mx, my); if (i >= 0) { S.sel = i; const q = curList()[i]; drag = { k: 'eq', i, g0: g, x: q.x, y: q.y }; S.dirty = true; return }
+                    const b = e.shiftKey ? -1 : hitB(mx, my); if (b >= 0) { const q = S.buildings[b]; drag = { k: 'b', i: b, g0: g, x: q.x, y: q.y }; return }
+                    drag = { k: (S.view === 'plan' || e.shiftKey) ? 'pan' : 'orbit', x: mx, y: my }
+                }
+                function move(e) {
+                    const [mx, my] = pos(e), g = unproj(mx, my);
+                    if (!drag) {
+                        const T = TECH[S.tech], l = curList(); const ok = g[0] >= 0 && g[0] <= CW && g[1] >= 0 && g[1] <= CH;
+                        if (ok) { l.forEach(q => q.host = hostOf(q.x, q.y)); const b = bestAt(T, l, g[0], g[1]); $('#cur').textContent = `${g[0].toFixed(0)}, ${g[1].toFixed(0)} m · ${b.v > -149 ? b.v.toFixed(0) + ' dBm' : 'no signal'} · ${CLASSES[classOf(b.v, T)]}` }
+                        else $('#cur').textContent = 'Outside campus'; return
+                    }
+                    if (drag.k === 'eq') { const q = curList()[drag.i]; q.x = Math.max(2, Math.min(CW - 2, drag.x + g[0] - drag.g0[0])); q.y = Math.max(2, Math.min(CH - 2, drag.y + g[1] - drag.g0[1])); S.dirty = true }
+                    else if (drag.k === 'b') { const q = S.buildings[drag.i]; q.x = Math.max(0, Math.min(CW - q.w, drag.x + g[0] - drag.g0[0])); q.y = Math.max(0, Math.min(CH - q.d, drag.y + g[1] - drag.g0[1])); S.dirty = true }
+                    else if (drag.k === 'build') drag.g1 = g;
+                    else if (drag.k === 'pan') { V.px += mx - drag.x; V.py += my - drag.y; drag.x = mx; drag.y = my }
+                    else { V.yaw += (mx - drag.x) * .008; V.tyaw = V.yaw; V.pitch = Math.max(.4, Math.min(1.35, V.pitch + (my - drag.y) * .005)); V.tpitch = V.pitch; drag.x = mx; drag.y = my }
+                }
+                function up() {
+                    if (drag && drag.k === 'build') {
+                        const a = drag.g0, b = drag.g1, x = Math.max(0, Math.min(a[0], b[0])), y = Math.max(0, Math.min(a[1], b[1])), w = Math.min(CW - x, Math.abs(a[0] - b[0])), d = Math.min(CH - y, Math.abs(a[1] - b[1]));
+                        if (w >= 8 && d >= 8) { S.buildings.push({ n: 'New block ' + (S.buildings.length + 1), x, y, w, d, h: S.bh }); S.dirty = true } else toast('Drag a larger area')
+                    } drag = null
+                }
+                window.addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel >= 0 && !/INPUT|SELECT/.test(document.activeElement.tagName) && $('#tab-sim').hidden === false) { curList().splice(S.sel, 1); S.sel = -1; S.dirty = true } });
+                p.draw = () => {
+                    if (S.dirty) recompute(); const T = TECH[S.tech], w = p.width, h = p.height, list = curList(), t = p.frameCount;
+                    V.yaw += (V.tyaw - V.yaw) * .12; V.pitch += (V.tpitch - V.pitch) * .12; S.pitch = V.pitch;
+                    const sp = Math.sin(V.pitch), cp = Math.cos(V.pitch), pk = Math.max(0, Math.min(1, (V.pitch - 1) / .57));
+                    const ew = 388 - 58 * pk, eh = (388 * sp * .8 + 40 * cp) * (1 - pk) + 230 * pk; V.s = Math.min(w * .94 / ew, h * .9 / eh) * V.zoom; V.ox = w / 2 + V.px; V.oy = h / 2 + V.py + (1 - pk) * 10;
+                    p.background(TH.stage); const ctx = p.drawingContext;
+                    p.noStroke(); p.fill(TH.ground); poly([P(0, 0), P(CW, 0), P(CW, CH), P(0, CH)]);
+                    p.fill(TH.road); ROADS.forEach(r => poly([P(r[0], r[1]), P(r[0] + r[2], r[1]), P(r[0] + r[2], r[1] + r[3]), P(r[0], r[1] + r[3])]));
+                    if (S.heat && S.grid) {
+                        const o = P(0, 0), ex = P(CW, 0), ey = P(0, CH); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = S.heatA;
+                        ctx.transform((ex[0] - o[0]) / GW, (ex[1] - o[1]) / GW, (ey[0] - o[0]) / GH, (ey[1] - o[1]) / GH, o[0], o[1]); ctx.drawImage(heatC, 0, 0); ctx.restore()
+                    }
+                    p.stroke(rgba(TH.bLine, .25)); p.strokeWeight(1); for (let x = 0; x <= CW; x += 40) { const a = P(x, 0), b = P(x, CH); p.line(a[0], a[1], b[0], b[1]) } for (let y = 0; y <= CH; y += 40) { const a = P(0, y), b = P(CW, y); p.line(a[0], a[1], b[0], b[1]) }
+                    p.noFill(); p.stroke(TH.bLine); poly([P(0, 0), P(CW, 0), P(CW, CH), P(0, CH)]);
+                    if (S.heat) list.forEach(e => {
+                        for (let k = 0; k < 3; k++) {
+                            const r = ((t * .5 + k * T.ringR / 3) % T.ringR), a = 1 - r / T.ringR; p.stroke(rgba(TH.accent, .5 * a)); p.noFill();
+                            const pts = []; for (let i = 0; i < 28; i++) { const an = i / 28 * 6.283; pts.push(P(e.x + Math.cos(an) * r, e.y + Math.sin(an) * r)) } poly(pts)
+                        }
+                    });
+                    const order = S.buildings.map((b, i) => [i, P(b.x + b.w / 2, b.y + b.d / 2)[2]]).sort((a, b) => a[1] - b[1]);
+                    order.forEach(([i]) => drawB(S.buildings[i], i));
+                    if (S.rays) drawRays(T, list, t);
+                    drawEq(T, list); drawPoi(T, list);
+                    if (drag && drag.k === 'build') { const a = drag.g0, b = drag.g1; p.fill(rgba(TH.accent, .25)); p.stroke(TH.accent); poly([P(a[0], a[1]), P(b[0], a[1]), P(b[0], b[1]), P(a[0], b[1])]) }
+                };
+                function drawB(b, i) {
+                    const f = bFaces(b), xr = S.xray, tank = b.k === 'tank';
+                    f.faces.sort((a, c) => (a.poly[0][2] + a.poly[1][2]) - (c.poly[0][2] + c.poly[1][2]));
+                    p.strokeWeight(1); p.stroke(rgba(TH.bLine, xr ? .8 : 1));
+                    f.faces.forEach(q => { const c = p.lerpColor(p.color(TH.bSideA), p.color(TH.bSideB), Math.max(0, Math.min(1, q.k))); c.setAlpha(xr ? 85 : 255); p.fill(c); poly(q.poly) });
+                    const rc = p.color(tank ? TH.accent : TH.bTop); rc.setAlpha(xr ? 55 : 255); p.fill(rc); poly(f.roof);
+                    const c = P(b.x + b.w / 2, b.y + b.d / 2, b.h); p.noStroke(); p.fill(rgba(TH.ink, .85)); p.textAlign(p.CENTER, p.CENTER); p.textSize(10); p.text(b.n, c[0], c[1])
+                }
+                function segDraw(e, T, eirp, ox, oy, dx, dy, d0, len, extra, t, i) {
+                    const n = Math.max(2, Math.ceil(len / 22)); p.strokeWeight(1.3);
+                    for (let k = 0; k < n; k++) {
+                        const a = len * k / n, b = len * (k + 1) / n, d = d0 + (a + b) / 2, v = eirp - T.pl1 - 10 * T.n * Math.log10(Math.max(1, d)) - extra;
+                        const za = T.mount * (1 - Math.min(1, (d0 + a) / 120)) + 1.5 * Math.min(1, (d0 + a) / 120), zb = T.mount * (1 - Math.min(1, (d0 + b) / 120)) + 1.5 * Math.min(1, (d0 + b) / 120);
+                        const A = P(ox + dx * a, oy + dy * a, za), B = P(ox + dx * b, oy + dy * b, zb); p.stroke(rcss(v, T, .85 - .35 * k / n)); p.line(A[0], A[1], B[0], B[1])
+                    }
+                    if (!extra && len > 6) { const s = (t * .9 + i * 9) % len, A = P(ox + dx * s, oy + dy * s, T.mount * (1 - Math.min(1, s / 120)) + 1.5 * Math.min(1, s / 120)); p.noStroke(); p.fill(TH.ink); p.circle(A[0], A[1], 3) }
+                }
+                function drawRays(T, list, t) {
+                    if (!list.length) return; const e = list[Math.max(0, Math.min(S.sel, list.length - 1))]; e.host = hostOf(e.x, e.y); const eirp = e.p + T.gain + T.off, N = 40, R = T.rayR;
+                    for (let i = 0; i < N; i++) {
+                        const a = i / N * 6.283 + .07, dx = Math.cos(a), dy = Math.sin(a); let tE = Math.min(R, boundT(e.x, e.y, dx, dy)), hit = null;
+                        S.buildings.forEach((b, bi) => { if (bi === e.host) return; const h = hitRect(e.x, e.y, dx, dy, b, tE); if (h && h.t < tE) { tE = h.t; hit = h } });
+                        segDraw(e, T, eirp, e.x, e.y, dx, dy, 0, tE, 0, t, i);
+                        if (hit) {
+                            const px = e.x + dx * tE, py = e.y + dy * tE, dd = dx * hit.nx + dy * hit.ny, d1 = dx - 2 * dd * hit.nx, d2 = dy - 2 * dd * hit.ny, ox = px + hit.nx * .05, oy = py + hit.ny * .05;
+                            let t2 = Math.min(R * .45, boundT(ox, oy, d1, d2)); S.buildings.forEach(b => { const h2 = hitRect(ox, oy, d1, d2, b, t2); if (h2 && h2.t < t2) t2 = h2.t });
+                            if (t2 > 2) segDraw(e, T, eirp, ox, oy, d1, d2, tE, t2, 10, t, i)
+                        }
+                    }
+                }
+                function drawEq(T, list) {
+                    list.forEach((e, i) => {
+                        const a = P(e.x, e.y), b = P(e.x, e.y, T.mount + 4), on = i === S.sel;
+                        p.stroke(on ? TH.ink : TH.accent); p.strokeWeight(2); p.line(a[0], a[1], b[0], b[1]); p.fill(TH.accent); p.stroke(TH.panel); p.strokeWeight(2); p.circle(b[0], b[1], on ? 20 : 16);
+                        p.noStroke(); p.fill(TH.panel); p.textSize(8); p.textStyle(p.BOLD); p.textAlign(p.CENTER, p.CENTER); p.text(T.short, b[0], b[1] + .5); p.textStyle(p.NORMAL);
+                        if (on) { p.noFill(); p.stroke(TH.ink); p.strokeWeight(1.5); p.circle(b[0], b[1], 26) }
+                    })
+                }
+                function drawPoi(T, list) {
+                    S.poi.forEach((q, i) => {
+                        const [nm, x, y] = POI[S.tech][i], a = P(x, y, 1.5), c = q.v >= T.th[2] ? TH.good : q.v >= T.th[3] ? '#e6b24a' : TH.bad;
+                        if (S.rays && q.k >= 0 && q.v >= T.th[3]) { const e = list[q.k], b = P(e.x, e.y, T.mount); p.stroke(rcss(q.v, T, .7)); p.strokeWeight(1.6); p.drawingContext.setLineDash([4, 4]); p.line(b[0], b[1], a[0], a[1]); p.drawingContext.setLineDash([]) }
+                        p.stroke(TH.panel); p.strokeWeight(2); p.fill(c); p.rect(a[0] - 4, a[1] - 4, 8, 8, 2);
+                        const on = S.hoverPoi === i; p.noStroke(); p.fill(TH.ink); p.textSize(10); p.textAlign(p.CENTER, p.TOP); p.text((on ? nm + ' ' : '') + (q.v > -149 ? q.v.toFixed(0) : 'none'), a[0], a[1] + 6)
+                    })
+                }
+            };
+            //#UI
+            const fmt = (n, d = 0) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-MY', { minimumFractionDigits: d, maximumFractionDigits: d });
+            const rm = n => 'RM ' + fmt(Math.round(n)); const pct = x => fmt(x * 100) + '%';
+            let tab = 'sim';
+            function recompute() {
+                const T = TECH[S.tech], l = curList(); S.grid = computeGrid(T, l); S.stats = gridStats(S.grid, T); paintHeat(heatC, S.grid, T);
+                S.poi = POI[S.tech].map(q => bestAt(T, l, q[1], q[2])); S.dirty = false; renderSim(); if (tab !== 'sim') renderTab()
+            }
+            const chipFor = (v, T) => v >= T.th[2] ? ['ok', 'OK'] : v >= T.th[3] ? ['wk', 'Weak'] : ['no', 'None'];
+            function renderSim() {
+                const T = TECH[S.tech], l = curList(), st = S.stats;
+                $('#placeName').textContent = T.short; $('#eqTitle').textContent = `${T.eq}s · Layout ${S.layout} (${l.length}/${MAXEQ})`;
+                const okN = S.poi.filter(q => q.v >= T.th[2]).length, cost = l.length * T.cost;
+                $('#kpis').innerHTML = [['Coverage', '≥ ' + CLASSES[2].toLowerCase(), pct(st.cov)], ['Dead zone', '', pct(st.dead)], ['Mean signal', 'dBm', fmt(st.avg)], ['Test points OK', '', okN + ' / ' + S.poi.length], ['Hardware', 'indicative', rm(cost)]]
+                    .map(k => `<div class="kpi"><span>${k[0]}${k[1] ? ' · ' + k[1] : ''}</span><b>${k[2]}</b></div>`).join('');
+                $('#eqList').innerHTML = l.map((e, i) => `<div class="row ${i === S.sel ? 'sel' : ''}"><button class="btn" data-sel="${i}" style="flex:1;text-align:left">${T.short} ${i + 1} <span class="muted small mono">${e.x.toFixed(0)}, ${e.y.toFixed(0)} m · ${e.p} dBm</span></button><button class="xbtn" data-del="${i}" aria-label="Remove ${T.short} ${i + 1}">×</button></div>`).join('') || `<p class="muted small">No ${T.eq.toLowerCase()}s yet. Use Place ${T.short} and click the map.</p>`;
+                const e = l[S.sel]; $('#selBox').innerHTML = e ? `<div class="fld"><label for="pw">${T.short} ${S.sel + 1} transmit power</label><output class="num">${e.p} dBm</output><input type="range" id="pw" min="${T.pwr[0]}" max="${T.pwr[1]}" value="${e.p}"></div>` : '';
+                $('#poiList').innerHTML = POI[S.tech].map((q, i) => { const v = S.poi[i].v, c = chipFor(v, T); return `<div class="row" data-poi="${i}"><span class="nm">${q[0]}</span><span class="num">${v > -149 ? fmt(v) : 'none'}</span><span class="chip ${c[0]}">${c[1]}</span></div>` }).join('') + `<p class="muted small" style="margin:8px 0 0">${T.metric} in dBm. OK means at or above ${T.th[2]} dBm.</p>`;
+                const g = [0, .25, .5, .75, 1].map(t => { const c = ramp(t); return `rgb(${c})` }).join(',');
+                $('#legend').innerHTML = `<div class="lgbar" style="background:linear-gradient(90deg,${g})"></div><div class="lgt"><span>${T.th[3]}</span><span>${T.th[2]}</span><span>${T.th[1]}</span><span>${T.th[0]} dBm</span></div><div class="lgd"><i></i>No signal (below ${T.th[3]})</div>`;
+                $('#hint').textContent = { move: 'Drag equipment or buildings. Drag empty ground to orbit (pan in plan). Scroll to zoom.', place: `Click the map to place a ${T.eq.toLowerCase()}.`, build: 'Drag on the ground to draw a building footprint.', erase: 'Click equipment or a building to remove it.' }[S.tool]
+            }
+            function setSeg(id, attr, val) { $$('#' + id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] === val)) }
+            function setTech(t) { S.tech = t; S.sel = -1; setSeg('techSeg', 't', t); S.dirty = true; if (tab !== 'sim') renderTab() }
+            $('#techSeg').onclick = e => { const b = e.target.closest('button'); if (b) setTech(b.dataset.t) };
+            $('#toolSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.tool = b.dataset.tool; setSeg('toolSeg', 'tool', S.tool); renderSim() } };
+            $('#layoutSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.layout = b.dataset.l; S.sel = -1; setSeg('layoutSeg', 'l', S.layout); S.dirty = true } };
+            $('#viewSeg').onclick = e => {
+                const b = e.target.closest('button'); if (!b) return; S.view = b.dataset.v; setSeg('viewSeg', 'v', S.view); V.px = V.py = 0;
+                if (S.view === 'plan') { V.tpitch = Math.PI / 2; V.tyaw = 0 } else { V.tpitch = .95; V.tyaw = -.6 }
+            };
+            $('#eqList').onclick = e => { const s = e.target.closest('[data-sel]'), d = e.target.closest('[data-del]'); if (s) { S.sel = +s.dataset.sel; renderSim() } if (d) { curList().splice(+d.dataset.del, 1); S.sel = -1; S.dirty = true } };
+            $('#selBox').oninput = e => { if (e.target.id === 'pw') { curList()[S.sel].p = +e.target.value; S.dirty = true } };
+            $('#poiList').onmouseover = e => { const r = e.target.closest('[data-poi]'); S.hoverPoi = r ? +r.dataset.poi : -1 };
+            $('#poiList').onmouseleave = () => S.hoverPoi = -1;
+            $('#suggest').onclick = () => {
+                const l = curList(); if (l.length >= MAXEQ) { toast('Maximum ' + MAXEQ + ' units per layout'); return } toast('Searching for the best spot…');
+                setTimeout(() => { const T = TECH[S.tech], c = suggestSpot(T, l); l.push({ x: c.x, y: c.y, p: T.pwr0 }); S.sel = l.length - 1; S.dirty = true; toast(`Added ${T.short} ${l.length} at ${c.x}, ${c.y} m`) }, 30)
+            };
+            [['ckHeat', 'heat'], ['ckRays', 'rays'], ['ckXray', 'xray']].forEach(([id, k]) => $('#' + id).onchange = e => S[k] = e.target.checked);
+            $('#rngHeat').oninput = e => { S.heatA = e.target.value / 100; $('#oHeat').textContent = e.target.value + '%' }; $('#oHeat').textContent = '78%';
+            $('#rngBh').oninput = e => { S.bh = +e.target.value; $('#oBh').textContent = e.target.value + ' m' }; $('#oBh').textContent = '16 m';
+            $('#reset').onclick = () => { S.buildings = BASE_B.map(b => ({ ...b })); S.layouts = defLayouts(); S.sel = -1; S.dirty = true; toast('Demo reset') };
+            /* tabs */
+            function showTab(t) {
+                tab = t; $$('.tab').forEach(s => s.hidden = s.id !== 'tab-' + t); $$('.tabbtn').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+                if (t === 'sim') { window.dispatchEvent(new Event('resize')) } else renderTab()
+            }
+            $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab) };
+            function renderTab() { if (tab === 'cmp') renderCmp(); else if (tab === 'val') renderVal(); else if (tab === 'biz') renderBiz() }
+            /* compare */
+            const tmpC = document.createElement('canvas'); tmpC.width = GW; tmpC.height = GH;
+            function drawMini(id, list, T) {
+                const cv = $('#' + id), c = cv.getContext('2d'), k = cv.width / CW; list.forEach(e => e.host = hostOf(e.x, e.y)); const g = computeGrid(T, list); paintHeat(tmpC, g, T);
+                c.fillStyle = TH.ground; c.fillRect(0, 0, cv.width, cv.height); c.imageSmoothingEnabled = true; c.drawImage(tmpC, 0, 0, cv.width, cv.height);
+                c.strokeStyle = TH.bLine; c.lineWidth = 1.5; S.buildings.forEach(b => c.strokeRect(b.x * k, b.y * k, b.w * k, b.d * k));
+                list.forEach(e => { c.fillStyle = TH.accent; c.strokeStyle = TH.panel; c.lineWidth = 2; c.beginPath(); c.arc(e.x * k, e.y * k, 7, 0, 6.283); c.fill(); c.stroke() });
+                const pois = POI[S.tech].map(q => bestAt(T, list, q[1], q[2]).v); return { st: gridStats(g, T), pois, ok: pois.filter(v => v >= T.th[2]).length, n: list.length, cost: list.length * T.cost }
+            }
+            function renderCmp() {
+                readTheme(); const T = TECH[S.tech], A = drawMini('cmpA', S.layouts[S.tech].A, T), B = drawMini('cmpB', S.layouts[S.tech].B, T);
+                $('#cmpTitle').textContent = `Compare layouts · ${T.full}`;
+                const rows = [['Coverage (≥ ' + T.th[2] + ' dBm)', pct(A.st.cov), pct(B.st.cov), B.st.cov - A.st.cov, 1], ['Weak area', pct(A.st.weak), pct(B.st.weak), A.st.weak - B.st.weak, 1], ['Dead zone', pct(A.st.dead), pct(B.st.dead), A.st.dead - B.st.dead, 1], ['Mean signal (dBm)', fmt(A.st.avg), fmt(B.st.avg), B.st.avg - A.st.avg, 1], ['Test points OK', A.ok + ' / ' + A.pois.length, B.ok + ' / ' + B.pois.length, B.ok - A.ok, 1], [T.eq + 's', A.n, B.n, 0, 0], ['Hardware (indicative)', rm(A.cost), rm(B.cost), 0, 0]];
+                $('#cmpTable').innerHTML = `<table><tr><th>Measure</th><th class="r">Layout A</th><th class="r">Layout B</th></tr>` + rows.map(r => { const wa = r[4] && r[3] < -1e-9, wb = r[4] && r[3] > 1e-9; return `<tr><td>${r[0]}</td><td class="r ${wa ? 'win' : ''}">${r[1]}</td><td class="r ${wb ? 'win' : ''}">${r[2]}</td></tr>` }).join('') + `</table><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><div><div class="small muted">A coverage</div><div class="bar"><i style="width:${A.st.cov * 100}%"></i></div></div><div><div class="small muted">B coverage</div><div class="bar"><i style="width:${B.st.cov * 100}%"></i></div></div></div>`;
+                const dc = (B.st.cov - A.st.cov) * 100, dcost = B.cost - A.cost, w = dc > 0.5 ? 'B' : dc < -0.5 ? 'A' : null;
+                $('#cmpVerdict').innerHTML = w ? `<b>Layout ${w}</b> covers ${fmt(Math.abs(dc), 1)} points more of the campus${dcost ? ` ${dcost > 0 ? (w === 'B' ? 'for' : 'while saving') : (w === 'B' ? 'while saving' : 'for')} ${rm(Math.abs(dcost))} ${dcost > 0 ? (w === 'B' ? 'extra hardware' : 'of hardware') : 'of hardware'}` : ''}. ${w === 'B' ? B.ok : A.ok} of ${A.pois.length} test points meet the ${T.th[2]} dBm target.` : 'Both layouts cover the campus about equally.'
+            }
+            $('#cloneAB').onclick = () => { const L = S.layouts[S.tech]; L.B = L.A.map(e => ({ ...e })); S.dirty = true; renderCmp() };
+            $('#swapAB').onclick = () => { const L = S.layouts[S.tech];[L.A, L.B] = [L.B, L.A]; S.dirty = true; renderCmp() };
+            /* validation */
+            const OFF = [3, -4, 5, -2, 6, -5, 2, -3]; let valL = 'B'; const MEAS = {};
+            function measDefault(t) { const T = TECH[t], l = S.layouts[t].B; l.forEach(e => e.host = hostOf(e.x, e.y)); return POI[t].map((q, i) => Math.round(Math.max(bestAt(T, l, q[1], q[2]).v, T.th[3] - 12) + OFF[i % 8])) }
+            $('#valSeg').onclick = e => { const b = e.target.closest('button'); if (b) { valL = b.dataset.l; setSeg('valSeg', 'l', valL); renderVal() } };
+            function renderVal() {
+                const t = S.tech, T = TECH[t], l = S.layouts[t][valL]; if (!MEAS[t]) MEAS[t] = measDefault(t); l.forEach(e => e.host = hostOf(e.x, e.y));
+                $('#valNote').textContent = 'Measured values below are example data. Type your own RSSI readings.';
+                const sim = POI[t].map(q => Math.max(bestAt(T, l, q[1], q[2]).v, T.th[3] - 20)), m = MEAS[t];
+                $('#valTable').innerHTML = `<table><tr><th>Location</th><th class="r">Simulated</th><th class="r">Measured</th><th class="r">Error</th></tr>` + POI[t].map((q, i) => `<tr><td>${q[0]}</td><td class="r">${fmt(sim[i])}</td><td class="r"><input type="number" class="mi" data-i="${i}" value="${m[i]}" aria-label="Measured ${q[0]}" style="width:72px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 6px;text-align:right"></td><td class="r">${fmt(sim[i] - m[i])}</td></tr>`).join('') + `</table>`;
+                const e = sim.map((v, i) => v - m[i]), n = e.length, mae = e.reduce((a, b) => a + Math.abs(b), 0) / n, rmse = Math.sqrt(e.reduce((a, b) => a + b * b, 0) / n), bias = e.reduce((a, b) => a + b, 0) / n, w6 = e.filter(x => Math.abs(x) <= 6).length / n;
+                const mx = sim.reduce((a, b) => a + b, 0) / n, my = m.reduce((a, b) => a + b, 0) / n; let sxy = 0, sx = 0, sy = 0; sim.forEach((v, i) => { sxy += (v - mx) * (m[i] - my); sx += (v - mx) ** 2; sy += (m[i] - my) ** 2 }); const r = sx && sy ? sxy / Math.sqrt(sx * sy) : 0;
+                $('#valStats').innerHTML = [['MAE (dB)', fmt(mae, 1)], ['RMSE (dB)', fmt(rmse, 1)], ['Bias (dB)', fmt(bias, 1)], ['Within ±6 dB', pct(w6)], ['Correlation r', fmt(r, 2)]].map(k => `<div class="kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
+                const lo = T.th[3] - 22, hi = T.th[0] + 10, sc = v => 30 + (v - lo) / (hi - lo) * 250, sy2 = v => 280 - (v - lo) / (hi - lo) * 250; let svg = `<svg viewBox="0 0 300 310" width="100%" role="img" aria-label="Simulated versus measured signal"><polygon points="${sc(lo)},${sy2(lo - 6)} ${sc(hi)},${sy2(hi - 6)} ${sc(hi)},${sy2(hi + 6)} ${sc(lo)},${sy2(lo + 6)}" fill="var(--accent)" opacity=".12"/><line x1="${sc(lo)}" y1="${sy2(lo)}" x2="${sc(hi)}" y2="${sy2(hi)}" stroke="var(--muted)" stroke-dasharray="4 3"/>`;
+                for (let v = Math.ceil(lo / 10) * 10; v <= hi; v += 10)svg += `<text x="${sc(v)}" y="296" text-anchor="middle">${v}</text><text x="24" y="${sy2(v) + 3}" text-anchor="end">${v}</text>`;
+                svg += sim.map((v, i) => `<circle cx="${sc(Math.max(lo, Math.min(hi, m[i])))}" cy="${sy2(Math.max(lo, Math.min(hi, v)))}" r="5" fill="var(--accent)" stroke="var(--panel)" stroke-width="1.5"><title>${POI[t][i][0]}</title></circle>`).join('') + `<text x="155" y="309" text-anchor="middle">measured (dBm)</text><text x="6" y="14">simulated (dBm). Shaded band is ±6 dB.</text></svg>`; $('#valChart').innerHTML = svg
+            }
+            $('#valTable').oninput = e => { if (e.target.classList.contains('mi')) { MEAS[S.tech][+e.target.dataset.i] = +e.target.value; const f = e.target; renderVal(); const n = $(`.mi[data-i="${f.dataset.i}"]`); n.focus(); n.setSelectionRange(99, 99) } };
+            /* business case */
+            const BZ = { price: 1500, cust: 6, growth: 60, dev: 150000, vc: 3600, fixed: 60000, disc: 10, survey: 15000, runs: 2 };
+            const BF = [['price', 'Average subscription (RM per customer per month)', 500, 5000, 100], ['cust', 'Customers in year 1', 1, 30, 1], ['growth', 'Customer growth per year (%)', 0, 120, 5], ['dev', 'Initial development cost (RM, year 0)', 50000, 400000, 10000], ['vc', 'Cloud and support cost (RM per customer per year)', 1000, 10000, 200], ['fixed', 'Fixed annual cost: staff, marketing (RM)', 20000, 200000, 5000], ['disc', 'Discount rate (%)', 4, 20, 1], ['survey', 'Cost of one on-site survey (RM, for the customer)', 5000, 40000, 1000], ['runs', 'Surveys a campus runs per year', 1, 6, 1]];
+            function bizCalc() {
+                let c = BZ.cust, cum = -BZ.dev; const rows = [{ y: 0, rev: 0, cost: BZ.dev, net: -BZ.dev, cum, c: 0 }];
+                for (let y = 1; y <= 5; y++) { if (y > 1) c *= 1 + BZ.growth / 100; const rev = c * BZ.price * 12, cost = c * BZ.vc + BZ.fixed; cum += rev - cost; rows.push({ y, rev, cost, net: rev - cost, cum, c }) }
+                const npv = rows.reduce((a, r) => a + r.net / Math.pow(1 + BZ.disc / 100, r.y), 0); let pb = null; for (let i = 1; i < rows.length; i++)if (rows[i].cum >= 0) { pb = rows[i - 1].y + (-rows[i - 1].cum) / rows[i].net; break }
+                const f = r => rows.reduce((a, x) => a + x.net / Math.pow(1 + r, x.y), 0); let lo = -.9, hi = 20; for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; f(mid) > 0 ? lo = mid : hi = mid }
+                return { rows, npv, pb, irr: f(-.89) * f(19.9) < 0 ? lo : null, roi: rows[5].cum / BZ.dev }
+            }
+            function renderBiz() {
+                if (!$('#bizIn').firstChild) $('#bizIn').innerHTML = '<h3 style="margin-bottom:6px">Assumptions</h3>' + BF.map(f => `<div class="fld"><label for="bz_${f[0]}">${f[1]}</label><output class="num" id="o_${f[0]}"></output><input type="range" id="bz_${f[0]}" min="${f[2]}" max="${f[3]}" step="${f[4]}" value="${BZ[f[0]]}"></div>`).join('');
+                BF.forEach(f => $('#o_' + f[0]).textContent = fmt(BZ[f[0]])); const R = bizCalc();
+                $('#bizKpi').innerHTML = [['NPV (5 yr)', rm(R.npv)], ['Payback', R.pb ? fmt(R.pb, 1) + ' yr' : 'beyond 5 yr'], ['IRR', R.irr !== null ? pct(R.irr) : 'n/a'], ['5-yr return on dev. cost', pct(R.roi)]].map(k => `<div class="kpi"><span>${k[0]}</span><b style="font-size:17px">${k[1]}</b></div>`).join('');
+                const mxv = Math.max(...R.rows.map(r => Math.abs(r.cum)), ...R.rows.map(r => Math.abs(r.net))) || 1, Y = v => 120 - v / mxv * 100, X = i => 40 + i * 88;
+                let s = `<svg viewBox="0 0 580 250" width="100%" role="img" aria-label="Net and cumulative cash flow"><line x1="30" x2="570" y1="120" y2="120" stroke="var(--line)"/>`;
+                R.rows.forEach((r, i) => { s += `<rect x="${X(i) - 16}" y="${Math.min(120, Y(r.net))}" width="32" height="${Math.abs(Y(r.net) - 120)}" fill="${r.net >= 0 ? 'var(--accent)' : 'var(--bad)'}" opacity=".85"/><text x="${X(i)}" y="238" text-anchor="middle">Y${r.y}</text>` });
+                s += `<polyline fill="none" stroke="var(--good)" stroke-width="2.5" points="${R.rows.map((r, i) => X(i) + ',' + Y(r.cum)).join(' ')}"/>` + R.rows.map((r, i) => `<circle cx="${X(i)}" cy="${Y(r.cum)}" r="3.5" fill="var(--good)"/>`).join('') + `<text x="30" y="12">Bars: net cash flow per year. Line: cumulative. Peak scale ${rm(mxv)}.</text></svg>`; $('#bizChart').innerHTML = s;
+                $('#bizTable').innerHTML = `<table><tr><th>Year</th><th class="r">Customers</th><th class="r">Revenue</th><th class="r">Costs</th><th class="r">Net</th><th class="r">Cumulative</th></tr>` + R.rows.map(r => `<tr><td>${r.y === 0 ? '0 (build)' : r.y}</td><td class="r">${r.y ? fmt(r.c, 1) : '-'}</td><td class="r">${rm(r.rev)}</td><td class="r">${rm(r.cost)}</td><td class="r">${rm(r.net)}</td><td class="r">${rm(r.cum)}</td></tr>`).join('') + `</table>`;
+                const sv = BZ.survey * BZ.runs, fee = BZ.price * 12; $('#bizCust').innerHTML = `<b>Customer view:</b> a campus pays ${rm(fee)} a year, against ${rm(sv)} for ${BZ.runs} on-site survey${BZ.runs > 1 ? 's' : ''}. ${sv > fee ? `That saves ${rm(sv - fee)} a year before counting fewer post-installation fixes.` : 'At this price the subscription costs more than surveys alone, so the pitch rests on speed and fewer fixes.'}`
+            }
+            $('#bizIn').oninput = e => { const k = e.target.id.replace('bz_', ''); if (k in BZ) { BZ[k] = +e.target.value; renderBiz() } };
+            /* boot */
+            readTheme(); new MutationObserver(() => { readTheme(); if (tab !== 'sim') renderTab() }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+            matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readTheme(); if (tab !== 'sim') renderTab() });
+            new p5(sketch, $('#stage'));
+
+        })();
+    </script>
+
+</body>
+
+</html>
